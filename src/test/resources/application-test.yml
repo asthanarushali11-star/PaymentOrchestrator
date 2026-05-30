@@ -1,0 +1,45 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6370   # different port to avoid collision with dev embedded Redis
+
+payment:
+  idempotency:
+    ttl-hours: 1
+    lock-ttl-seconds: 5
+    key-prefix: "test:payment:idempotency:"
+    lock-prefix: "test:payment:lock:"
+    status-cache-prefix: "test:payment:status:"
+    status-cache-ttl-minutes: 1
+  retry:
+    max-attempts: 2
+    initial-backoff-ms: 10
+    exponential-backoff: false
+    max-backoff-ms: 50
+  routing:
+    card:
+      providers:
+        - STRIPE
+        - RAZORPAY
+    upi:
+      providers:
+        - GOOGLE_PAY
+        - PHONE_PE
+        - RAZORPAY
+
+logging:
+  level:
+    com.walmart.payment: WARN

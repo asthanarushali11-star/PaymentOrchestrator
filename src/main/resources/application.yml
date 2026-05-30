@@ -1,0 +1,92 @@
+spring:
+  application:
+    name: payment-orchestrator
+
+  # ─── Datasource (H2 for dev; swap to PostgreSQL for prod) ───────────────────
+  datasource:
+    url: jdbc:h2:mem:paymentdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop          # use 'validate' with Flyway in production
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 20
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # ─── Redis (Idempotency Store) ───────────────────────────────────────────────
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+
+  # ─── Jackson ─────────────────────────────────────────────────────────────────
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+# ─── Payment Orchestrator Custom Config ──────────────────────────────────────
+payment:
+  idempotency:
+    provider: inmemory        # 'inmemory' for local dev (no Redis needed) | 'redis' for production
+    ttl-hours: 24
+    lock-ttl-seconds: 30
+    key-prefix: "payment:idempotency:"
+    lock-prefix: "payment:lock:"
+    status-cache-prefix: "payment:status:"
+    status-cache-ttl-minutes: 5
+
+  retry:
+    max-attempts: 3
+    initial-backoff-ms: 300
+    exponential-backoff: true
+    max-backoff-ms: 5000
+
+  routing:
+    card:
+      providers:
+        - STRIPE
+        - RAZORPAY
+    upi:
+      providers:
+        - GOOGLE_PAY
+        - PHONE_PE
+        - RAZORPAY
+
+# ─── Actuator ────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# ─── Logging ─────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.payment: DEBUG
+    org.springframework.data.redis: WARN
+    org.hibernate.SQL: WARN
